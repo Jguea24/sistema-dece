@@ -1,0 +1,19 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+}
+
+/* Paleta institucional sobria: verde petróleo como color principal */
+@theme {
+  --color-marca-50: #eef6f6;
+  --color-marca-100: #d5e9e9;
+  --color-marca-600: #1f6f70;
+  --color-marca-700: #185859;
+  --color-marca-800: #134647;
+  --color-marca-900: #0f3d3e;
+}
+
+body {
+  font-family: var(--font-sans);
+}
