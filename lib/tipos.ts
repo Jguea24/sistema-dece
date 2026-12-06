@@ -5,8 +5,8 @@ export type Rol = (typeof ROLES)[number];
 
 export const NOMBRE_ROL: Record<Rol, string> = {
   coordinadora: "Coordinadora DECE",
-  profesional: "Profesional DECE",
-  docente: "Docente",
+  profesional: "Psicólogo/a o profesional DECE",
+  docente: "Docente o tutor",
 };
 
 export interface Perfil {
@@ -30,4 +30,6 @@ export interface EstadoFormulario {
   ok: boolean;
   mensaje?: string;
   errores?: Partial<Record<string, string>>;
+  // Valores enviados (nunca contraseñas), para no borrar el formulario si hay error
+  valores?: Partial<Record<string, string>>;
 }

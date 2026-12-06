@@ -6,11 +6,16 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "db:nueva": "supabase migration new",
+    "db:estado": "supabase migration list --remote=xjsunkpzzhwmmczcedau",
+    "db:revisar": "supabase db push --remote=xjsunkpzzhwmmczcedau --dry-run",
+    "db:subir": "supabase db push --remote=xjsunkpzzhwmmczcedau"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.120.0",
+    "exceljs": "^4.4.0",
     "next": "16.5.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
@@ -23,6 +28,7 @@
     "@types/react-dom": "^19",
     "eslint": "^10",
     "eslint-config-next": "16.5.0",
+    "supabase": "^3.5.0",
     "tailwindcss": "4.3.3",
     "typescript": "^5"
   }

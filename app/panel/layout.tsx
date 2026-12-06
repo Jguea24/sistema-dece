@@ -1,58 +1,70 @@
 import { Suspense } from "react";
 import { obtenerUsuarioActual } from "@/lib/auth";
 import { opcionesParaRol } from "@/lib/menu";
+import { calcularNotificaciones } from "@/lib/notificaciones";
+import { iniciales, nombrePropio } from "@/lib/texto";
 import { NOMBRE_ROL } from "@/lib/tipos";
-import { cerrarSesion } from "@/app/login/acciones";
-import { EnlacesMenu, MarcoMenu } from "./navegacion";
+import { BotonSalir } from "./boton-salir";
+import { BotonTema } from "./boton-tema";
+import { Campana } from "./campana";
+import { EnlacesMenu, MarcoPanel } from "./navegacion";
 
-// Contenido del menú que depende del usuario (se transmite dentro de <Suspense>)
+// Enlaces del menú según el rol (se transmiten dentro de <Suspense>)
 async function ContenidoMenu() {
   const usuario = await obtenerUsuarioActual();
-  const opciones = opcionesParaRol(usuario.rol);
+  return <EnlacesMenu opciones={opcionesParaRol(usuario.rol)} />;
+}
+
+// Lado derecho de la barra superior: notificaciones, usuario y salir
+async function BarraUsuario() {
+  const usuario = await obtenerUsuarioActual();
+  const notificaciones = await calcularNotificaciones(usuario).catch(() => []);
+  const nombre = nombrePropio(`${usuario.nombres.split(" ")[0]} ${usuario.apellidos.split(" ")[0]}`);
 
   return (
     <>
-      <nav className="flex-1 overflow-y-auto px-3 py-4" aria-label="Menú principal">
-        <EnlacesMenu opciones={opciones} />
-      </nav>
-      <div className="border-t border-white/10 p-4">
-        <p className="truncate text-sm font-medium">
-          {usuario.nombres} {usuario.apellidos}
-        </p>
-        <p className="truncate text-xs text-marca-100/80">{NOMBRE_ROL[usuario.rol]}</p>
-        <form action={cerrarSesion} className="mt-3">
-          <button
-            type="submit"
-            className="w-full rounded-md border border-white/20 px-3 py-1.5 text-sm text-white transition-colors hover:bg-white/10"
-          >
-            Cerrar sesión
-          </button>
-        </form>
+      <BotonTema />
+      <Campana iniciales={notificaciones} />
+      <span className="mx-1 hidden h-6 w-px bg-slate-200 sm:block" aria-hidden />
+      <div className="hidden items-center gap-3 pr-1 sm:flex">
+        <span className="grid h-9 w-9 place-items-center rounded-full bg-marca-700 text-sm font-semibold text-white ring-2 ring-acento-celeste/40" aria-hidden>
+          {iniciales(usuario.nombres, usuario.apellidos)}
+        </span>
+        <span className="hidden leading-tight md:block">
+          <span className="block max-w-48 truncate text-sm font-medium text-slate-900">{nombre}</span>
+          <span className="block max-w-48 truncate text-xs text-slate-500">{NOMBRE_ROL[usuario.rol]}</span>
+        </span>
       </div>
+      <BotonSalir />
     </>
   );
 }
 
 function MenuCargando() {
   return (
-    <div className="flex-1 space-y-2 px-3 py-4" aria-hidden>
-      <div className="h-9 animate-pulse rounded-md bg-white/5" />
-      <div className="h-9 animate-pulse rounded-md bg-white/5" />
+    <div className="space-y-2" aria-hidden>
+      {[0, 1, 2, 3].map((i) => (
+        <div key={i} className="h-9 rounded-lg bg-white/5" />
+      ))}
     </div>
   );
 }
 
 export default function LayoutPanel({ children }: LayoutProps<"/panel">) {
   return (
-    <div className="min-h-screen">
-      <MarcoMenu>
+    <MarcoPanel
+      menu={
         <Suspense fallback={<MenuCargando />}>
           <ContenidoMenu />
         </Suspense>
-      </MarcoMenu>
-      <main className="lg:pl-64">
-        <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8 lg:py-10">{children}</div>
-      </main>
-    </div>
+      }
+      barra={
+        <Suspense fallback={<div className="h-9 w-40 rounded-lg bg-slate-100" aria-hidden />}>
+          <BarraUsuario />
+        </Suspense>
+      }
+    >
+      {children}
+    </MarcoPanel>
   );
 }

@@ -3,9 +3,13 @@
 import "server-only";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
+import { io } from "next/cache";
 
 export async function crearClienteServidor() {
   const almacenCookies = await cookies();
+  // Supabase lee la hora actual (vencimiento del token): con Cache Components
+  // hay que avisar a Next.js que sigue una operación de E/S en tiempo de petición.
+  await io();
 
   return createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,

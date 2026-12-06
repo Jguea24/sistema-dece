@@ -32,13 +32,14 @@ export async function iniciarSesion(
   const errores: Record<string, string> = {};
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(correo)) errores.correo = "Ingrese un correo electrónico válido.";
   if (!contrasena) errores.contrasena = "Ingrese su contraseña.";
-  if (Object.keys(errores).length > 0) return { ok: false, errores };
+  const valores = { correo };
+  if (Object.keys(errores).length > 0) return { ok: false, errores, valores };
 
   const supabase = await crearClienteServidor();
   const { data, error } = await supabase.auth.signInWithPassword({ email: correo, password: contrasena });
 
   if (error || !data.user) {
-    return { ok: false, mensaje: mensajeDeError(error?.code) };
+    return { ok: false, mensaje: mensajeDeError(error?.code), valores };
   }
 
   // Comprobar que tenga perfil y esté activo; si no, cerrar la sesión de inmediato
@@ -52,6 +53,7 @@ export async function iniciarSesion(
     await supabase.auth.signOut();
     return {
       ok: false,
+      valores,
       mensaje: !perfil
         ? "Su cuenta no tiene un perfil asignado. Comuníquese con la coordinación del DECE."
         : "Su cuenta está desactivada. Comuníquese con la coordinación del DECE.",

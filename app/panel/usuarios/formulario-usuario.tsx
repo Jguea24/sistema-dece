@@ -38,6 +38,8 @@ export function FormularioUsuario({
 
   // Los errores del cliente tienen prioridad; luego los del servidor
   const errores = { ...estado.errores, ...erroresCliente };
+  // Valor inicial de cada campo: lo último enviado (si hubo error) o el dato guardado
+  const valor = (campo: "nombres" | "apellidos" | "cedula" | "correo" | "rol") => estado.valores?.[campo] ?? usuario?.[campo];
   const propsError = (campo: string) => ({
     "aria-invalid": Boolean(errores[campo]),
     "aria-describedby": errores[campo] ? `${campo}-error` : undefined,
@@ -50,10 +52,10 @@ export function FormularioUsuario({
 
       <div className="grid gap-4 sm:grid-cols-2">
         <Campo etiqueta="Nombres" htmlFor="nombres" error={errores.nombres}>
-          <Entrada id="nombres" name="nombres" defaultValue={usuario?.nombres} maxLength={100} autoComplete="off" {...propsError("nombres")} />
+          <Entrada id="nombres" name="nombres" defaultValue={valor("nombres")} maxLength={100} autoComplete="off" {...propsError("nombres")} />
         </Campo>
         <Campo etiqueta="Apellidos" htmlFor="apellidos" error={errores.apellidos}>
-          <Entrada id="apellidos" name="apellidos" defaultValue={usuario?.apellidos} maxLength={100} autoComplete="off" {...propsError("apellidos")} />
+          <Entrada id="apellidos" name="apellidos" defaultValue={valor("apellidos")} maxLength={100} autoComplete="off" {...propsError("apellidos")} />
         </Campo>
       </div>
 
@@ -65,7 +67,7 @@ export function FormularioUsuario({
             inputMode="numeric"
             pattern="\d{10}"
             maxLength={10}
-            defaultValue={usuario?.cedula}
+            defaultValue={valor("cedula")}
             autoComplete="off"
             {...propsError("cedula")}
           />
@@ -80,7 +82,7 @@ export function FormularioUsuario({
           <Selector
             id="rol"
             name={esUsuarioActual ? undefined : "rol"}
-            defaultValue={usuario?.rol ?? "docente"}
+            defaultValue={valor("rol") ?? "docente"}
             disabled={esUsuarioActual}
             {...propsError("rol")}
           >
@@ -94,7 +96,7 @@ export function FormularioUsuario({
       </div>
 
       <Campo etiqueta="Correo electrónico" htmlFor="correo" error={errores.correo}>
-        <Entrada id="correo" name="correo" type="email" defaultValue={usuario?.correo} autoComplete="off" {...propsError("correo")} />
+        <Entrada id="correo" name="correo" type="email" defaultValue={valor("correo")} autoComplete="off" {...propsError("correo")} />
       </Campo>
 
       {!esEdicion && (

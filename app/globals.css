@@ -1,19 +1,139 @@
 @import "tailwindcss";
 
 @theme inline {
-  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-inter), "Segoe UI", ui-sans-serif, system-ui, sans-serif;
 }
 
-/* Paleta institucional sobria: verde petróleo como color principal */
+/* Paleta institucional: azul marino con acentos rojo y celeste (colores del escudo) */
 @theme {
-  --color-marca-50: #eef6f6;
-  --color-marca-100: #d5e9e9;
-  --color-marca-600: #1f6f70;
-  --color-marca-700: #185859;
-  --color-marca-800: #134647;
-  --color-marca-900: #0f3d3e;
+  --color-marca-50: #eef4fb;
+  --color-marca-100: #dce7f3;
+  --color-marca-200: #bdd6ee;
+  --color-marca-500: #4a77ae;
+  --color-marca-600: #163d70;
+  --color-marca-700: #0e2c56;
+  --color-marca-800: #0b2852;
+  --color-marca-900: #0a2347;
+  --color-tinta: #132d4e;
+  --color-acento-rojo: #ed4051;
+  --color-acento-celeste: #4ab5df;
 }
 
 body {
   font-family: var(--font-sans);
+}
+
+/* Fondo claro con líneas diagonales sutiles (pantalla de login) */
+@utility fondo-login {
+  background:
+    repeating-linear-gradient(135deg, transparent 0 76px, rgb(117 151 194 / 0.075) 77px 79px, transparent 80px 145px),
+    radial-gradient(ellipse at 24% 19%, rgb(255 255 255 / 0.96), transparent 48%),
+    linear-gradient(125deg, #f5f8fc 5%, #edf4fc 56%, #dceafa 100%);
+}
+
+/* Panel institucional azul marino con líneas diagonales */
+@utility fondo-marca {
+  background:
+    repeating-linear-gradient(135deg, transparent 0 78px, rgb(116 165 210 / 0.13) 79px 81px, transparent 82px 146px),
+    linear-gradient(150deg, #102e5b 0%, #0b2852 51%, #073c60 100%);
+}
+
+/* Variante para pantallas bajas (laptops pequeñas, celulares en horizontal) */
+@custom-variant bajo (@media (max-height: 720px));
+
+/* Entrada de menús desplegables y diálogos: aparece y sube unos píxeles */
+@keyframes aparecer {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Diálogo modal nativo: fondo oscuro sobre la página */
+dialog.dialogo::backdrop {
+  background: rgb(15 23 42 / 0.5);
+}
+
+/* =====================================================================
+   MODO OSCURO del panel (html[data-tema="oscuro"] + clase .tema en el marco).
+   Remapea la escala de grises y los tonos suaves; el login y la impresión
+   quedan en claro. :where() mantiene la especificidad baja para que los
+   estados hover/focus de Tailwind sigan funcionando.
+   ===================================================================== */
+@media screen {
+  :where(html[data-tema="oscuro"]) .tema {
+    color-scheme: dark;
+    --superficie: #111b2e;
+
+    /* Grises invertidos: fondos oscuros, textos claros */
+    --color-slate-50: #0a1220;
+    --color-slate-100: #18243a;
+    --color-slate-200: #24324b;
+    --color-slate-300: #33445f;
+    --color-slate-400: #6b7d99;
+    --color-slate-500: #8d9db5;
+    --color-slate-600: #a9b6c9;
+    --color-slate-700: #c4cedc;
+    --color-slate-800: #dbe2ec;
+    --color-slate-900: #eef2f7;
+
+    /* Tonos suaves (fondos de etiquetas e íconos) y textos de color más claros */
+    --color-sky-50: color-mix(in oklab, #0ea5e9 14%, var(--superficie));
+    --color-sky-100: color-mix(in oklab, #0ea5e9 24%, var(--superficie));
+    --color-sky-200: color-mix(in oklab, #0ea5e9 38%, var(--superficie));
+    --color-sky-700: #7dd3fc;
+    --color-sky-800: #bae6fd;
+    --color-amber-50: color-mix(in oklab, #f59e0b 14%, var(--superficie));
+    --color-amber-100: color-mix(in oklab, #f59e0b 24%, var(--superficie));
+    --color-amber-200: color-mix(in oklab, #f59e0b 38%, var(--superficie));
+    --color-amber-700: #fcd34d;
+    --color-amber-800: #fde68a;
+    --color-amber-900: #fef3c7;
+    --color-red-50: color-mix(in oklab, #ef4444 14%, var(--superficie));
+    --color-red-100: color-mix(in oklab, #ef4444 24%, var(--superficie));
+    --color-red-200: color-mix(in oklab, #ef4444 38%, var(--superficie));
+    --color-red-700: #fca5a5;
+    --color-red-800: #fecaca;
+    --color-emerald-50: color-mix(in oklab, #10b981 14%, var(--superficie));
+    --color-emerald-100: color-mix(in oklab, #10b981 24%, var(--superficie));
+    --color-emerald-200: color-mix(in oklab, #10b981 38%, var(--superficie));
+    --color-emerald-700: #6ee7b7;
+    --color-emerald-800: #a7f3d0;
+    --color-violet-50: color-mix(in oklab, #8b5cf6 14%, var(--superficie));
+    --color-violet-200: color-mix(in oklab, #8b5cf6 38%, var(--superficie));
+    --color-violet-800: #ddd6fe;
+    --color-orange-50: color-mix(in oklab, #f97316 14%, var(--superficie));
+    --color-orange-200: color-mix(in oklab, #f97316 38%, var(--superficie));
+    --color-orange-800: #fed7aa;
+  }
+}
+
+@layer utilities {
+  @media screen {
+    /* Superficies blancas → superficie oscura */
+    :where(html[data-tema="oscuro"] .tema) .bg-white {
+      background-color: var(--superficie);
+    }
+    :where(html[data-tema="oscuro"] .tema) .bg-white\/95 {
+      background-color: color-mix(in oklab, var(--superficie) 95%, transparent);
+    }
+    /* Azul institucional: fondos suaves más oscuros y textos más claros */
+    :where(html[data-tema="oscuro"] .tema) :is(.bg-marca-50, .bg-marca-50\/60) {
+      background-color: color-mix(in oklab, #4a77ae 18%, var(--superficie));
+    }
+    :where(html[data-tema="oscuro"] .tema) :is(.bg-marca-100, .hover\:bg-marca-50:hover, .hover\:bg-marca-100:hover) {
+      background-color: color-mix(in oklab, #4a77ae 30%, var(--superficie));
+    }
+    :where(html[data-tema="oscuro"] .tema) :is(.text-marca-600, .text-marca-700, .text-marca-800, .text-marca-900, .hover\:text-marca-900:hover) {
+      color: #9cc9ec;
+    }
+    :where(html[data-tema="oscuro"] .tema) :is(.ring-marca-100, .border-marca-300) {
+      --tw-ring-color: #2a4466;
+      border-color: #2a4466;
+    }
+  }
 }

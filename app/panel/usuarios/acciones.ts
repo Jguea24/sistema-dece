@@ -33,8 +33,27 @@ function esCorreoDuplicado(error: { code?: string; message?: string }) {
   return error.code === "email_exists" || /already (been )?registered/i.test(error.message ?? "");
 }
 
-/** Crea un usuario en Supabase Auth; el trigger de la base crea su perfil. */
+// Si hay error, devuelve lo escrito (sin contraseña) para que el formulario no se vacíe
+function conValores(resultado: EstadoFormulario, formData: FormData): EstadoFormulario {
+  if (resultado.ok) return resultado;
+  const valores: Record<string, string> = {};
+  for (const campo of ["nombres", "apellidos", "cedula", "correo", "rol"]) {
+    const valor = formData.get(campo);
+    if (typeof valor === "string") valores[campo] = valor.slice(0, 254);
+  }
+  return { ...resultado, valores };
+}
+
 export async function crearUsuario(_previo: EstadoFormulario, formData: FormData): Promise<EstadoFormulario> {
+  return conValores(await procesarCreacion(formData), formData);
+}
+
+export async function editarUsuario(_previo: EstadoFormulario, formData: FormData): Promise<EstadoFormulario> {
+  return conValores(await procesarEdicion(formData), formData);
+}
+
+/** Crea un usuario en Supabase Auth; el trigger de la base crea su perfil. */
+async function procesarCreacion(formData: FormData): Promise<EstadoFormulario> {
   const coordinadora = await verificarCoordinadora();
   if (!coordinadora) return SIN_PERMISO;
 
@@ -78,7 +97,7 @@ export async function crearUsuario(_previo: EstadoFormulario, formData: FormData
 }
 
 /** Edita datos personales, correo y rol de un usuario. */
-export async function editarUsuario(_previo: EstadoFormulario, formData: FormData): Promise<EstadoFormulario> {
+async function procesarEdicion(formData: FormData): Promise<EstadoFormulario> {
   const coordinadora = await verificarCoordinadora();
   if (!coordinadora) return SIN_PERMISO;
 

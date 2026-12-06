@@ -1,9 +1,9 @@
 import type { Metadata, Viewport } from "next";
-import { Geist } from "next/font/google";
+import { Inter } from "next/font/google";
 import "./globals.css";
 
-const geist = Geist({
-  variable: "--font-geist-sans",
+const inter = Inter({
+  variable: "--font-inter",
   subsets: ["latin"],
 });
 
@@ -18,12 +18,22 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0f3d3e",
+  themeColor: "#0b2852",
+  viewportFit: "cover", // iPhone: usa toda la pantalla respetando la zona segura
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="es" className={`${geist.variable} h-full antialiased`}>
+    // suppressHydrationWarning: el script de abajo puede poner data-tema antes de hidratar
+    <html lang="es" className={`${inter.variable} h-full antialiased`} suppressHydrationWarning>
+      <head>
+        {/* Aplica el modo oscuro guardado antes de pintar (evita el destello blanco) */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `try{if(localStorage.getItem("dece-tema")==="oscuro")document.documentElement.dataset.tema="oscuro"}catch(e){}`,
+          }}
+        />
+      </head>
       <body className="min-h-full bg-slate-50 text-slate-900">{children}</body>
     </html>
   );

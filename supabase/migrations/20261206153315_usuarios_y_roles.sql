@@ -1,7 +1,7 @@
 -- =====================================================================
 -- SISTEMA DECE · MÓDULO 1: USUARIOS Y ROLES
--- Pegar completo en Supabase → SQL Editor → Run.
--- Es seguro ejecutarlo una sola vez sobre un proyecto nuevo.
+-- Migración inicial (ya aplicada a mano en el SQL Editor el 2026-12-06).
+-- No editar: para cambios, crear una migración nueva.
 -- =====================================================================
 
 -- ---------------------------------------------------------------------
