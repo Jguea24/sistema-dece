@@ -1,5 +1,9 @@
 # Sistema DECE — Unidad Educativa Julio Moreno Espinosa
 
+[![CI](https://github.com/Jguea24/sistema-dece/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Jguea24/sistema-dece/actions/workflows/ci.yml)
+[![CD](https://github.com/Jguea24/sistema-dece/actions/workflows/cd.yml/badge.svg)](https://github.com/Jguea24/sistema-dece/actions/workflows/cd.yml)
+[![Versión](https://img.shields.io/github/v/release/Jguea24/sistema-dece?label=versi%C3%B3n)](https://github.com/Jguea24/sistema-dece/releases)
+
 Sistema web del Departamento de Consejería Estudiantil (DECE). Incluye:
 
 - Usuarios y roles
@@ -117,14 +121,54 @@ Las variables de la aplicación se configuran **en Vercel**, no en GitHub, en **
 - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
 - `SUPABASE_SECRET_KEY`: solo servidor, nunca con prefijo `NEXT_PUBLIC_`.
 
-### Activar el pipeline (una sola vez)
+### Dónde ver los resultados en GitHub
+
+| Quiero saber… | Dónde mirarlo |
+|---|---|
+| Si pasaron todas las pruebas | Pestaña **Actions → CI**. Verde ✓ = todo pasó; rojo ✗ = algo falló (abra la ejecución para ver qué paso falló). El resumen muestra cuántas pruebas corrieron. |
+| El estado de un commit | En la página principal del repositorio, el ícono ✓ / ✗ junto al último commit. |
+| El estado de un Pull Request | Al final del Pull Request, la sección **Checks**. |
+| Qué está en producción | Columna derecha de la página del repositorio → **Deployments → production**: muestra el commit desplegado, la fecha y el enlace. También en **Actions → CD** (resumen con versión, commit y URL). |
+| Qué versión usa el sistema | Dentro del sistema, al pie del menú lateral: `Versión 1.0.0 · abc1234` (versión y commit). |
+| Las versiones publicadas | Pestaña **Releases** (columna derecha del repositorio), con las notas de cambios de cada versión. |
+
+Las insignias del inicio de este archivo muestran el estado actual de CI, CD y la última versión.
+
+## Versionamiento
+
+Se usa **versionamiento semántico** `MAYOR.MENOR.PARCHE` (por ejemplo `1.4.2`):
+
+| Comando | Cuándo | Ejemplo |
+|---|---|---|
+| `npm version patch` | Corrección de errores | 1.0.0 → 1.0.1 |
+| `npm version minor` | Nueva función compatible (ej.: un módulo nuevo) | 1.0.1 → 1.1.0 |
+| `npm version major` | Cambio grande que rompe lo anterior | 1.1.0 → 2.0.0 |
+
+Procedimiento para publicar una versión (con todo ya integrado en `main`):
+
+```bash
+git switch main
+git pull
+npm version minor -m "Versión %s"   # actualiza package.json, crea commit y etiqueta v1.1.0
+git push --follow-tags               # sube el commit y la etiqueta
+```
+
+Al llegar la etiqueta, el workflow **Release** (`.github/workflows/release.yml`):
+
+1. Vuelve a ejecutar todas las pruebas del CI.
+2. Verifica que la etiqueta coincida con la versión de `package.json`.
+3. Crea la **Release** en GitHub con las notas de cambios generadas automáticamente.
+
+El commit de la versión llega a `main`, así que también pasa por CI y CD y se despliega como cualquier otro cambio.
+
+## Activar el pipeline (una sola vez)
 
 1. Suba los archivos del pipeline a `main` con `git push`. El CI empieza a correr solo.
 2. Cree los 3 secrets de Vercel de la tabla anterior.
 3. **Recomendado:** en GitHub, en **Settings → Environments → New environment**, cree `production` y active **Required reviewers**. Así cada despliegue espera su aprobación con un clic.
 4. **Recomendado:** en **Settings → Branches → Add rule** para `main`, active **Require status checks to pass** y elija el check **Lint, tipos, pruebas y build**. Así no se puede integrar código que no pasa el CI.
 
-### Procedimiento de despliegue
+## Procedimiento de despliegue
 
 1. Trabaje en una rama, por ejemplo `git switch -c mejora-reportes`.
 2. Suba la rama y abra un Pull Request hacia `main`. El CI lo valida.

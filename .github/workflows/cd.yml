@@ -18,16 +18,43 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  desplegar:
-    name: Desplegar a producción
+  # 1) ¿El CI pasó y están configurados los secrets? (no usa el entorno production)
+  preparar:
+    name: Verificar requisitos
     if: >-
       github.event.workflow_run.conclusion == 'success' &&
       github.event.workflow_run.event == 'push' &&
       github.event.workflow_run.head_branch == 'main' &&
       github.event.workflow_run.head_repository.full_name == github.repository
     runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      listo: ${{ steps.secrets.outputs.listo }}
+    steps:
+      - name: Verificar secrets de Vercel
+        id: secrets
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+        run: |
+          if [ -z "$VERCEL_TOKEN" ] || [ -z "$VERCEL_ORG_ID" ] || [ -z "$VERCEL_PROJECT_ID" ]; then
+            echo "::warning::Faltan secrets (VERCEL_TOKEN, VERCEL_ORG_ID, VERCEL_PROJECT_ID). No se despliega."
+            echo "## Despliegue omitido" >> "$GITHUB_STEP_SUMMARY"
+            echo "Faltan los secrets de Vercel. Vea el README, sección *Secrets necesarios*." >> "$GITHUB_STEP_SUMMARY"
+            echo "listo=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "listo=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  # 2) Despliegue real: solo si todo lo anterior está en orden
+  desplegar:
+    name: Desplegar a producción
+    needs: preparar
+    if: needs.preparar.outputs.listo == 'true'
+    runs-on: ubuntu-latest
     timeout-minutes: 20
-    # Entorno de GitHub: permite exigir aprobación manual antes de desplegar
+    # Entorno de GitHub: registra qué commit está en producción y permite exigir aprobación
     environment:
       name: production
       url: ${{ steps.desplegar.outputs.url }}
@@ -36,51 +63,43 @@ jobs:
       VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
       VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
       NEXT_TELEMETRY_DISABLED: "1"
+      # Commit que se muestra en el pie del menú del sistema
+      APP_COMMIT: ${{ github.event.workflow_run.head_sha }}
 
     steps:
-      - name: Verificar secrets de Vercel
-        id: secrets
-        run: |
-          if [ -z "$VERCEL_TOKEN" ] || [ -z "$VERCEL_ORG_ID" ] || [ -z "$VERCEL_PROJECT_ID" ]; then
-            echo "::warning::Faltan secrets (VERCEL_TOKEN, VERCEL_ORG_ID, VERCEL_PROJECT_ID). No se despliega."
-            echo "listo=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "listo=true" >> "$GITHUB_OUTPUT"
-          fi
-
       - name: Descargar el commit que pasó el CI
-        if: steps.secrets.outputs.listo == 'true'
         uses: actions/checkout@v5
         with:
           ref: ${{ github.event.workflow_run.head_sha }}
           persist-credentials: false
 
       - name: Configurar Node.js
-        if: steps.secrets.outputs.listo == 'true'
         uses: actions/setup-node@v5
         with:
           node-version: "24"
           cache: npm
 
       - name: Instalar dependencias y Vercel CLI
-        if: steps.secrets.outputs.listo == 'true'
         run: |
           npm ci --no-audit --no-fund
           npm install --global vercel@latest
 
       - name: Traer configuración y variables de producción desde Vercel
-        if: steps.secrets.outputs.listo == 'true'
         run: vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
 
       - name: Compilar para producción
-        if: steps.secrets.outputs.listo == 'true'
         run: vercel build --prod --token="$VERCEL_TOKEN"
 
       - name: Publicar en producción
         id: desplegar
-        if: steps.secrets.outputs.listo == 'true'
         run: |
           url=$(vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN")
+          version=$(node -p "require('./package.json').version")
           echo "url=$url" >> "$GITHUB_OUTPUT"
-          echo "## Desplegado en producción" >> "$GITHUB_STEP_SUMMARY"
-          echo "Commit \`${{ github.event.workflow_run.head_sha }}\` → $url" >> "$GITHUB_STEP_SUMMARY"
+          {
+            echo "## Desplegado en producción"
+            echo ""
+            echo "| Versión | Commit | URL |"
+            echo "|---|---|---|"
+            echo "| v$version | \`${APP_COMMIT:0:7}\` | $url |"
+          } >> "$GITHUB_STEP_SUMMARY"

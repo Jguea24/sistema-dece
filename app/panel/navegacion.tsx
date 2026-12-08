@@ -122,11 +122,15 @@ export function MarcoPanel({ menu, barra, children }: { menu: ReactNode; barra: 
           {menu}
         </nav>
 
-        <p className="flex items-center gap-2 border-t border-white/10 px-5 py-4 text-xs text-marca-200/70">
+        <p className="flex items-center gap-2 border-t border-white/10 px-5 pt-4 pb-1 text-xs text-marca-200/70">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} className="h-4 w-4 shrink-0" aria-hidden>
             <path strokeLinecap="round" strokeLinejoin="round" d="M7 11V8a5 5 0 0 1 10 0v3M6 11h12a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1Z" />
           </svg>
           Información confidencial de estudiantes
+        </p>
+        <p className="pr-5 pb-4 pl-11 text-xs text-marca-200/60 tabular-nums" title="Versión del sistema">
+          Versión {process.env.APP_VERSION}
+          {process.env.APP_COMMIT ? ` · ${process.env.APP_COMMIT}` : ""}
         </p>
       </aside>
 
