@@ -7,6 +7,10 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
+    "typecheck": "next typegen && tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "ci": "npm run lint && npm run typecheck && npm run test && npm run build",
     "db:nueva": "supabase migration new",
     "db:estado": "supabase migration list --remote=xjsunkpzzhwmmczcedau",
     "db:revisar": "supabase db push --remote=xjsunkpzzhwmmczcedau --dry-run",
@@ -30,6 +34,10 @@
     "eslint-config-next": "16.5.0",
     "supabase": "^3.5.0",
     "tailwindcss": "4.3.3",
-    "typescript": "^5"
+    "typescript": "^5",
+    "vitest": "^4.1.12"
+  },
+  "engines": {
+    "node": ">=20.9"
   }
 }

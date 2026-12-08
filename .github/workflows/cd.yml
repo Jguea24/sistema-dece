@@ -1,0 +1,86 @@
+# Despliegue continuo a Vercel (producción).
+# Solo se ejecuta cuando el CI terminó con éxito sobre un push a main:
+# si alguna prueba falla, no hay despliegue.
+name: CD
+
+on:
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+
+# Nunca dos despliegues a producción a la vez; no se cancela uno en curso
+concurrency:
+  group: despliegue-produccion
+  cancel-in-progress: false
+
+jobs:
+  desplegar:
+    name: Desplegar a producción
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # Entorno de GitHub: permite exigir aprobación manual antes de desplegar
+    environment:
+      name: production
+      url: ${{ steps.desplegar.outputs.url }}
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+      NEXT_TELEMETRY_DISABLED: "1"
+
+    steps:
+      - name: Verificar secrets de Vercel
+        id: secrets
+        run: |
+          if [ -z "$VERCEL_TOKEN" ] || [ -z "$VERCEL_ORG_ID" ] || [ -z "$VERCEL_PROJECT_ID" ]; then
+            echo "::warning::Faltan secrets (VERCEL_TOKEN, VERCEL_ORG_ID, VERCEL_PROJECT_ID). No se despliega."
+            echo "listo=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "listo=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Descargar el commit que pasó el CI
+        if: steps.secrets.outputs.listo == 'true'
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          persist-credentials: false
+
+      - name: Configurar Node.js
+        if: steps.secrets.outputs.listo == 'true'
+        uses: actions/setup-node@v5
+        with:
+          node-version: "24"
+          cache: npm
+
+      - name: Instalar dependencias y Vercel CLI
+        if: steps.secrets.outputs.listo == 'true'
+        run: |
+          npm ci --no-audit --no-fund
+          npm install --global vercel@latest
+
+      - name: Traer configuración y variables de producción desde Vercel
+        if: steps.secrets.outputs.listo == 'true'
+        run: vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
+
+      - name: Compilar para producción
+        if: steps.secrets.outputs.listo == 'true'
+        run: vercel build --prod --token="$VERCEL_TOKEN"
+
+      - name: Publicar en producción
+        id: desplegar
+        if: steps.secrets.outputs.listo == 'true'
+        run: |
+          url=$(vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN")
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "## Desplegado en producción" >> "$GITHUB_STEP_SUMMARY"
+          echo "Commit \`${{ github.event.workflow_run.head_sha }}\` → $url" >> "$GITHUB_STEP_SUMMARY"

@@ -1,0 +1,91 @@
+# Integración continua: calidad, pruebas y compilación en cada push y Pull Request.
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+    paths-ignore: ["**.md"]
+  pull_request:
+    types: [opened, synchronize, reopened]
+  workflow_dispatch:
+
+# Permisos mínimos: solo leer el código
+permissions:
+  contents: read
+
+# Si llega un push nuevo a la misma rama, se cancela la ejecución anterior
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: "24"
+  NEXT_TELEMETRY_DISABLED: "1"
+
+jobs:
+  calidad:
+    name: Lint, tipos, pruebas y build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Descargar código
+        uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: Instalar dependencias (exactas de package-lock.json)
+        run: npm ci --no-audit --no-fund
+
+      - name: Auditoría de seguridad de dependencias
+        # Falla solo con vulnerabilidades críticas; las demás quedan en el registro
+        run: |
+          npm audit --omit=dev || true
+          npm audit --omit=dev --audit-level=critical
+
+      - name: Lint (ESLint)
+        run: npm run lint
+
+      - name: Verificación de tipos (TypeScript)
+        run: npm run typecheck
+
+      - name: Pruebas unitarias (Vitest)
+        run: npm test
+
+      - name: Compilar (next build)
+        # Valores ficticios: la compilación no se conecta a Supabase.
+        # Las claves reales viven solo en Vercel.
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: https://ci-placeholder.supabase.co
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_placeholder
+        run: npm run build
+
+      - name: Resumen de pruebas
+        if: ${{ !cancelled() && hashFiles('reportes-pruebas/junit.xml') != '' }}
+        run: |
+          f=reportes-pruebas/junit.xml
+          total=$(grep -o 'tests="[0-9]*"' "$f" | head -1 | grep -o '[0-9]*')
+          fallos=$(grep -o 'failures="[0-9]*"' "$f" | head -1 | grep -o '[0-9]*')
+          errores=$(grep -o 'errors="[0-9]*"' "$f" | head -1 | grep -o '[0-9]*')
+          {
+            echo "## Resultado del pipeline"
+            echo ""
+            echo "| Pruebas | Fallidas | Errores |"
+            echo "|---:|---:|---:|"
+            echo "| ${total:-0} | ${fallos:-0} | ${errores:-0} |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Guardar reporte de pruebas
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: reporte-pruebas
+          path: reportes-pruebas/
+          retention-days: 14
+          if-no-files-found: ignore
